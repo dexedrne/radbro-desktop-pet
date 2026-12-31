@@ -1,10 +1,10 @@
 #!/bin/sh
-# Installs Milady Desktop Pet on Mac or Linux, for your user only (no sudo).
-#   install:  curl -fsSL https://raw.githubusercontent.com/luwei9111/milady-desktop-pet/main/install.sh | sh
-#   remove:   curl -fsSL https://raw.githubusercontent.com/luwei9111/milady-desktop-pet/main/install.sh | sh -s -- --uninstall
+# Installs Radbro Desktop Pet on Mac or Linux, for your user only (no sudo).
+#   install:  curl -fsSL https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/install.sh | sh
+#   remove:   curl -fsSL https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/install.sh | sh -s -- --uninstall
 set -eu
 
-BASE="${MILADY_BASE:-https://github.com/luwei9111/milady-desktop-pet/releases/latest/download}"
+BASE="${RADBRO_BASE:-https://github.com/dexedrne/radbro-desktop-pet/releases/latest/download}"
 
 die() { echo "Error: $*" >&2; exit 1; }
 
@@ -13,31 +13,31 @@ sha256() {
 }
 
 stop_pet() {  # only this user's copy
-  if command -v pkill >/dev/null 2>&1; then pkill -u "$(id -u)" -x MiladyPet 2>/dev/null || true; sleep 1; fi
+  if command -v pkill >/dev/null 2>&1; then pkill -u "$(id -u)" -x RadbroPet 2>/dev/null || true; sleep 1; fi
 }
 
 main() {
   case "$(uname -s)" in
     Darwin)
       os=mac
-      file=MiladyPet-mac.zip  # one app for Apple chip and Intel
+      file=RadbroPet-mac.zip  # one app for Apple chip and Intel
       if [ -w /Applications ]; then dir=/Applications; else dir="$HOME/Applications"; fi
       ;;
     Linux)
       os=linux
       case "$(uname -m)" in x86_64|amd64) ;; *) die "the Linux version needs a 64-bit Intel or AMD computer." ;; esac
-      file=MiladyPet-linux-x64.tar.gz
-      dir="$HOME/.local/share/milady-desktop-pet"
-      menu="$HOME/.local/share/applications/milady-desktop-pet.desktop"
+      file=RadbroPet-linux-x64.tar.gz
+      dir="$HOME/.local/share/radbro-desktop-pet"
+      menu="$HOME/.local/share/applications/radbro-desktop-pet.desktop"
       ;;
-    *) die "this installer is for Mac and Linux. On Windows, download MiladyPet.exe instead." ;;
+    *) die "this installer is for Mac and Linux. On Windows, download RadbroPet-windows.exe instead." ;;
   esac
 
   if [ "${1:-}" = --uninstall ]; then
     stop_pet
-    if [ "$os" = mac ]; then rm -rf "$dir/MiladyPet.app"
-    else rm -f "$dir/MiladyPet" "$dir/MiladyPet.png" "$menu"; rmdir "$dir" 2>/dev/null || true; fi
-    echo "Milady has been removed. Bye!"
+    if [ "$os" = mac ]; then rm -rf "$dir/RadbroPet.app"
+    else rm -f "$dir/RadbroPet" "$dir/RadbroPet.png" "$menu"; rmdir "$dir" 2>/dev/null || true; fi
+    echo "Radbro has been removed. Bye!"
     return
   fi
 
@@ -54,33 +54,33 @@ main() {
   mkdir -p "$dir" "$tmp/new"
   if [ "$os" = mac ]; then
     ditto -x -k "$tmp/$file" "$tmp/new"
-    [ -d "$tmp/new/MiladyPet.app" ] || die "the download didn't contain the app."
+    [ -d "$tmp/new/RadbroPet.app" ] || die "the download didn't contain the app."
     stop_pet
-    rm -rf "$dir/MiladyPet.app"
-    ditto "$tmp/new/MiladyPet.app" "$dir/MiladyPet.app"
-    [ -n "${MILADY_NO_LAUNCH:-}" ] || open "$dir/MiladyPet.app"
-    echo "Installed in $dir. Open MiladyPet from there next time."
+    rm -rf "$dir/RadbroPet.app"
+    ditto "$tmp/new/RadbroPet.app" "$dir/RadbroPet.app"
+    [ -n "${RADBRO_NO_LAUNCH:-}" ] || open "$dir/RadbroPet.app"
+    echo "Installed in $dir. Open RadbroPet from there next time."
   else
     tar -xzf "$tmp/$file" -C "$tmp/new"
-    [ -f "$tmp/new/MiladyPet" ] || die "the download didn't contain the app."
+    [ -f "$tmp/new/RadbroPet" ] || die "the download didn't contain the app."
     stop_pet
-    mv -f "$tmp/new/MiladyPet" "$tmp/new/MiladyPet.png" "$dir/"
-    chmod 755 "$dir/MiladyPet"
+    mv -f "$tmp/new/RadbroPet" "$tmp/new/RadbroPet.png" "$dir/"
+    chmod 755 "$dir/RadbroPet"
     mkdir -p "$(dirname "$menu")"
     cat > "$menu" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Milady Desktop Pet
-Comment=A little Milady who lives on your desktop
-Exec="$dir/MiladyPet"
-Icon=$dir/MiladyPet.png
+Name=Radbro Desktop Pet
+Comment=A little Radbro who lives on your desktop
+Exec="$dir/RadbroPet"
+Icon=$dir/RadbroPet.png
 Terminal=false
 Categories=Amusement;
 EOF
-    if [ -z "${MILADY_NO_LAUNCH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-      nohup "$dir/MiladyPet" >/dev/null 2>&1 </dev/null &
+    if [ -z "${RADBRO_NO_LAUNCH:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+      nohup "$dir/RadbroPet" >/dev/null 2>&1 </dev/null &
     fi
-    echo "Installed. Find Milady Desktop Pet in your app menu next time."
+    echo "Installed. Find Radbro Desktop Pet in your app menu next time."
   fi
 }
 

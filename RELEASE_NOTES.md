@@ -1,18 +1,5 @@
-## New in 1.3.0
+Radbro Desktop Pet starts with green-haired #3710. Right-click and choose **Radbro → Yellow #3704** to switch.
 
-- She has 38 new things to say, inspired by the [Remilia Wiki](https://wiki.remilia.org/Main_Page)
-- She tells you when a new version is out. Right-click her and choose **Get the update** to open this page
-- Speech bubbles wrap and stay on the screen
+Click for hearts, drag to throw, or right-click for size, wandering, naps and quit.
 
-If you have 1.2.0 or older, download this one by hand. Those versions can't tell you about updates.
-
-## Updating
-
-Quit her first (right-click, **Bye**), then:
-
-- **Windows:** download `MiladyPet-windows.exe` below and use it in place of your old one
-- **Mac and Linux:** paste this into Terminal, or download the file below
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/luwei9111/milady-desktop-pet/main/install.sh | sh
-```
+The apps are unsigned. See the README for source builds and Wayland limitations.

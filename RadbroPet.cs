@@ -14,7 +14,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
-[assembly: AssemblyTitle("Milady Desktop Pet")]
+[assembly: AssemblyTitle("Radbro Desktop Pet")]
 [assembly: AssemblyVersion(Pet.Version)]
 
 class Pet : Window
@@ -24,9 +24,9 @@ class Pet : Window
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
-    public const string Version = "1.3.0";  // keep the same as VERSION in milady_pet.py
-    const string Latest = "https://github.com/luwei9111/milady-desktop-pet/releases/latest";
-    const double Aspect = 700.0 / 875.0, Side = 50, Top_ = 74;
+    public const string Version = "1.3.0";  // keep the same as VERSION in radbro_pet.py
+    const string Latest = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest";
+    const double Aspect = 1, Side = 50, Top_ = 74;
     readonly Dictionary<string, BitmapSource> img = new Dictionary<string, BitmapSource>();
     readonly Random rnd = new Random();
     readonly Canvas root = new Canvas();
@@ -42,8 +42,8 @@ class Pet : Window
     double blinkAt = 2, blinkT = -1, happyUntil, bubbleUntil, thinkAt = 5, land = 9, zAt, targetX, hopT;
     bool walking, dragging, moved, wander = true, asleep, manualSleep;
     Point grab; double lastDx, lastDy, faceTo = 1;
-    string shown = "";
-    static readonly string[] Pokes = { "hehe", "hi hi", "oh! hello", "that tickles", "*happy noises*", "you're doing great", "boop", "again!" };
+    string shown = "", color = "green";
+    static readonly string[] Pokes = { "gm bro", "fist bump", "rad!", "love u bro", "we ride" };
     static readonly string[] Idle = Lines("quotes.txt");
     static readonly string[] Drops = { "wheee", "oof", "do that again", "i'm ok!" };
 
@@ -60,7 +60,7 @@ class Pet : Window
         try
         {
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;  // TLS 1.2
-            var q = (HttpWebRequest)WebRequest.Create(Latest); q.Method = "HEAD"; q.AllowAutoRedirect = false; q.Timeout = 15000; q.UserAgent = "MiladyPet";
+            var q = (HttpWebRequest)WebRequest.Create(Latest); q.Method = "HEAD"; q.AllowAutoRedirect = false; q.Timeout = 15000; q.UserAgent = "RadbroPet";
             using (var r = q.GetResponse()) { string to = r.Headers["Location"] ?? ""; int i = to.LastIndexOf("/tag/v"); return i < 0 ? null : to.Substring(i + 6); }
         }
         catch (Exception) { return null; }
@@ -79,10 +79,11 @@ class Pet : Window
     Pet(double h)
     {
         petH = h;
+        foreach (var prefix in new[] { "green-", "yellow-" })
         foreach (var n in new[] { "open", "half", "closed", "happy" })
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n + ".png"))
-            { var f = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad); f.Freeze(); img[n] = f; }
-        Title = "Milady"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(prefix + n + ".png"))
+            { var f = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad); f.Freeze(); img[prefix + n] = f; }
+        Title = "Radbro"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
         RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality);
         var g = new TransformGroup(); g.Children.Add(flip); g.Children.Add(squash); g.Children.Add(lean);
@@ -96,7 +97,7 @@ class Pet : Window
         pic.MouseLeftButtonDown += Down; pic.MouseMove += Drag; pic.MouseLeftButtonUp += Up;
         pic.LostMouseCapture += delegate { dragging = false; };
         pic.ContextMenu = Menu();
-        SourceInitialized += delegate   // keep her out of alt-tab
+        SourceInitialized += delegate   // keep him out of alt-tab
         { var hw = new WindowInteropHelper(this).Handle; SetWindowLong(hw, -20, GetWindowLong(hw, -20) | 0x80); };
     }
 
@@ -114,7 +115,7 @@ class Pet : Window
         x = first ? Area.Right - Width - 60 : mid - Width / 2; y = Floor; vx = vy = 0; walking = false; Place();
     }
     void Place() { x = Math.Max(MinX, Math.Min(MaxX, x)); Left = x; Top = y; }
-    void Face(string n) { if (shown != n) { shown = n; pic.Source = img[n]; } }
+    void Face(string n) { shown = n; var frame = img[color + "-" + n]; if (pic.Source != frame) pic.Source = frame; }
     string Pick(string[] a) { return a[rnd.Next(a.Length)]; }
 
     void Say(string s, double secs)
@@ -123,7 +124,7 @@ class Pet : Window
         Canvas.SetTop(bubble, Math.Max(0, Top_ - bubble.DesiredSize.Height - 22)); PlaceBubble();
     }
     void Chat() { string s = Pick(Idle); Say(s, 2.5 + s.Length * .06); }
-    void PlaceBubble()  // centred over her, but never off the edge of the screen
+    void PlaceBubble()  // centred over him, but never off the edge of the screen
     {
         double w = bubble.DesiredSize.Width, lo = Math.Max(0, Area.Left - x), hi = Math.Min(Width, Area.Right - x) - w;
         Canvas.SetLeft(bubble, Math.Max(lo, Math.Min(hi, (Width - w) / 2)));
@@ -169,6 +170,12 @@ class Pet : Window
         m.Opened += delegate { up.Visibility = update == null ? Visibility.Collapsed : Visibility.Visible; up.Header = "Get the update (" + update + ")"; };
         m.Items.Add(up);
         m.Opened += delegate { z.Header = asleep ? "Wake up" : "Take a nap"; };
+        var bro = new MenuItem { Header = "Radbro" };
+        var green = new MenuItem { Header = "Green #3710", IsChecked = true };
+        var yellow = new MenuItem { Header = "Yellow #3704" };
+        green.Click += delegate { color = "green"; green.IsChecked = true; yellow.IsChecked = false; Face(shown); };
+        yellow.Click += delegate { color = "yellow"; green.IsChecked = false; yellow.IsChecked = true; Face(shown); };
+        bro.Items.Add(green); bro.Items.Add(yellow); m.Items.Add(bro);
         m.Items.Add(size); m.Items.Add(w); m.Items.Add(z); m.Items.Add(top); m.Items.Add(new Separator()); m.Items.Add(q);
         return m;
     }
@@ -264,7 +271,7 @@ class Pet : Window
                 if (l < Area.Left - 1 || l + bubble.DesiredSize.Width > Area.Right + 1 || top + bubble.DesiredSize.Height > Top_ + 1) { bad++; log.Add("  too big: " + q); }
             }
             log.Add("size " + h + ": " + Idle.Length + " lines, too big: " + bad);
-            x = Area.Left + 400; Place(); Say("starstooth is houndstooth with stars", 1); Shot(d + "\\5_line_" + h + ".png");
+            x = Area.Left + 400; Place(); Say("green or yellow, still rad", 1); Shot(d + "\\5_line_" + h + ".png");
         }
         Resize(230); Run(3); thinkAt = 1e9;
         log.Add("version compare: " + (Newer("1.10.0", "1.9.9") && !Newer("1.3.0", "1.3.0") && !Newer("1.2.0", "1.3.0") && !Newer(null, "1.3.0") && !Newer("junk", "1.3.0")));
@@ -280,11 +287,11 @@ class Pet : Window
     static void Main(string[] a)
     {
         if (a.Length == 2 && a[0] == "--shots") { new Application(); new Pet(230).Shots(a[1]); return; }
-        bool mine; using (var one = new Mutex(true, "MiladyDesktopPet", out mine))
+        bool mine; using (var one = new Mutex(true, "RadbroDesktopPet", out mine))
         {
             if (!mine) return;
             var app = new Application(); var p = new Pet(230);
-            CompositionTarget.Rendering += p.Tick; p.Loaded += delegate { p.Say("hi!", 3); new Thread(p.Watch) { IsBackground = true }.Start(); };
+            CompositionTarget.Rendering += p.Tick; p.Loaded += delegate { p.Say("gm bro", 3); new Thread(p.Watch) { IsBackground = true }.Start(); };
             app.Run(p);
         }
     }

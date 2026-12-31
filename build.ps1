@@ -1,7 +1,8 @@
-# Rebuilds MiladyPet.exe using the C# compiler that ships with Windows.
+# Rebuilds RadbroPet.exe using the C# compiler that ships with Windows.
 $here = $PSScriptRoot
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
-$res = 'open','half','closed','happy' | ForEach-Object { "/resource:$here\sprites\$_.png,$_.png" }
+$res = Get-ChildItem "$here\sprites\*.png" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 $res += "/resource:$here\quotes.txt,quotes.txt"
-& "$fw\csc.exe" /nologo /target:winexe /optimize+ "/out:$here\MiladyPet.exe" "/lib:$fw\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll $res "$here\MiladyPet.cs"
+$res += "/resource:$here\sprites\LICENSE,sprites.LICENSE"
+& "$fw\csc.exe" /nologo /target:winexe /optimize+ "/out:$here\RadbroPet.exe" "/lib:$fw\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll $res "$here\RadbroPet.cs"
 exit $LASTEXITCODE

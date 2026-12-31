@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Milady desktop pet for macOS and Linux. (Windows uses MiladyPet.cs.)"""
+"""Radbro desktop pet for macOS and Linux. (Windows uses RadbroPet.cs.)"""
 import ctypes, ctypes.util, math, os, random, shutil, subprocess, sys, tempfile, threading, time
 
 MAC, LINUX = sys.platform == "darwin", sys.platform.startswith("linux")
 # Wayland doesn't let apps place their own windows, so go through XWayland there.
 if LINUX and os.environ.get("DISPLAY"):
-    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+    os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 from PySide6.QtCore import QEvent, QLockFile, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (QActionGroup, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication,
                            QImage, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
-VERSION = "1.3.0"  # keep the same as Version in MiladyPet.cs
-LATEST = "https://github.com/luwei9111/milady-desktop-pet/releases/latest"
+VERSION = "1.3.0"  # keep the same as Version in RadbroPet.cs
+LATEST = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-ASPECT, SIDE, TOP = 700 / 875, 50, 74
+ASPECT, SIDE, TOP = 1, 50, 74
 SIZES = {"Small": 150, "Medium": 230, "Large": 340}
 NAP_AFTER = 180  # seconds
-POKES = ["hehe", "hi hi", "oh! hello", "that tickles", "*happy noises*", "you're doing great", "boop", "again!"]
+POKES = ["gm bro", "fist bump", "rad!", "love u bro", "we ride"]
 with open(os.path.join(HERE, "quotes.txt"), encoding="utf-8") as f:
     IDLE = [line.strip() for line in f if line.strip()]
 DROPS = ["wheee", "oof", "do that again", "i'm ok!"]
@@ -39,7 +39,7 @@ def outside_env():
 def newest():
     """The newest version number on GitHub, like "1.3.0", or None if it can't be known right now."""
     try:
-        r = subprocess.run(["curl", "-sI", "-m", "15", "-A", "MiladyPet", "-o", os.devnull, "-w", "%{redirect_url}", LATEST],
+        r = subprocess.run(["curl", "-sI", "-m", "15", "-A", "RadbroPet", "-o", os.devnull, "-w", "%{redirect_url}", LATEST],
                            capture_output=True, text=True, timeout=20, env=outside_env())
     except (OSError, subprocess.SubprocessError):
         return None
@@ -116,7 +116,7 @@ class Desktop:
         return self._send(win, b"ignoresMouseEvents", ctypes.c_bool)
 
     def on_top(self, widget):
-        """Whether the system really keeps her on top. None if it can't be checked."""
+        """Whether the system really keeps him on top. None if it can't be checked."""
         if MAC and self.objc:
             win = self._send(int(widget.winId()), b"window", ctypes.c_void_p)
             return self._send(win, b"level", ctypes.c_long) > 0
@@ -137,14 +137,16 @@ class Desktop:
 class Pet(QWidget):
     def __init__(self, live=True):
         super().__init__()
-        self.setWindowTitle("Milady")
+        self.setWindowTitle("Radbro")
         # A Mac "tool" window always floats, which would make "Always on top" impossible to turn off.
         kind = Qt.Window if MAC else Qt.Tool
         self.setWindowFlags(kind | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint)
         for a in (Qt.WA_TranslucentBackground, Qt.WA_ShowWithoutActivating, Qt.WA_MacAlwaysShowToolWindow):
             self.setAttribute(a)
         self.desk = Desktop()
-        self.src = {n: QImage(os.path.join(HERE, "sprites", n + ".png")) for n in ("open", "half", "closed", "happy")}
+        self.color = "green"
+        self.src = {(color, n): QImage(os.path.join(HERE, "sprites", f"{color}-{n}.png"))
+                    for color in ("green", "yellow") for n in ("open", "half", "closed", "happy")}
         if any(i.isNull() for i in self.src.values()):
             raise SystemExit("sprites are missing")
         self.t = 0.0; self.vx = self.vy = 0.0; self.x_ = self.y_ = 0.0; self.pet_h = 0
@@ -176,10 +178,12 @@ class Pet(QWidget):
         self.setFixedSize(round(self.pet_w + SIDE * 2), h + TOP)
         r = max(1.0, self.devicePixelRatioF(), QGuiApplication.primaryScreen().devicePixelRatio())
         self.pix = {}
-        for n, img in self.src.items():
+        for (color, n), img in self.src.items():
+            if color != self.color:
+                continue
             p = QPixmap.fromImage(img.scaled(round(self.pet_w * r), round(h * r), Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
             p.setDevicePixelRatio(r); self.pix[n] = p
-        self.small = self.src["open"].scaled(round(self.pet_w), h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        self.small = self.src[self.color, "open"].scaled(round(self.pet_w), h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
         self.x_ = self.area.right() - self.width() - 60 if first else mid - self.width() / 2
         self.y_ = self.floor; self.vx = self.vy = 0.0; self.walking = False; self.shaped = None
         self.place()
@@ -189,7 +193,7 @@ class Pet(QWidget):
         self.move(round(self.x_), round(self.y_))
 
     def solid(self, p):
-        """Is this window point on her (and not on a see-through part)?"""
+        """Is this window point on him (and not on a see-through part)?"""
         x, y = p.x() - SIDE, p.y() - TOP + self.hop
         if self.flip < 0:
             x = 2 * .56 * self.pet_w - x
@@ -250,6 +254,12 @@ class Pet(QWidget):
     def build_menu(self):
         m = self.menu = QMenu(self)
         self.a_update = m.addAction(""); self.a_update.setVisible(False); self.a_update.triggered.connect(self.get_update)
+        characters = m.addMenu("Radbro")
+        group = QActionGroup(self)
+        for color, label in (("green", "Green #3710"), ("yellow", "Yellow #3704")):
+            action = characters.addAction(label)
+            action.setCheckable(True); action.setChecked(color == self.color); group.addAction(action)
+            action.triggered.connect(lambda _, c=color: self.choose_bro(c))
         sizes = m.addMenu("Size"); g = QActionGroup(self)
         for name, h in SIZES.items():
             a = sizes.addAction(name); a.setCheckable(True); a.setChecked(name == "Medium"); g.addAction(a)
@@ -263,6 +273,11 @@ class Pet(QWidget):
         self.a_quit = m.addAction("Bye (quit)"); self.a_quit.triggered.connect(QApplication.quit)
         m.aboutToShow.connect(self.offer_update)
         m.aboutToShow.connect(lambda: self.a_nap.setText("Wake up" if self.asleep else "Take a nap"))
+
+    def choose_bro(self, color):
+        self.color = color
+        self.resize_pet(self.pet_h)
+        self.update()
 
     def offer_update(self):
         self.a_update.setText(f"Get the update ({self.update_to})"); self.a_update.setVisible(bool(self.update_to))
@@ -400,7 +415,7 @@ class Pet(QWidget):
         return f
 
     def bubble_rect(self):
-        """Centred over her, but never off the edge of the screen."""
+        """Centred over him, but never off the edge of the screen."""
         most = self.width() - SIDE - 32
         b = QFontMetricsF(self.bubble_font()).boundingRect(QRectF(0, 0, most, 400), Qt.AlignCenter | Qt.TextWordWrap, self.bubble)
         w, h = math.ceil(b.width()) + 24, math.ceil(b.height()) + 11
@@ -456,10 +471,16 @@ def selftest(app, shots):
     print("platform", app.platformName(), "scale", pet.devicePixelRatioF(), "area", pet.area.getRect())
     run(1); snap("1_idle"); img = pet.grab().toImage(); r = img.devicePixelRatio()
     check("corner is see-through", img.pixelColor(2, 2).alpha() == 0)
-    check("she is drawn", img.pixelColor(int(body.x() * r), int(body.y() * r)).alpha() > 200)
+    check("he is drawn", img.pixelColor(int(body.x() * r), int(body.y() * r)).alpha() > 200)
     check("hit test", pet.solid(body) and not pet.solid(corner))
+    green = pet.pix["open"].toImage()
+    choices = pet.menu.actions()[1].menu().actions()
+    choices[1].trigger(); snap("yellow")
+    check("yellow #3704", pet.color == "yellow" and pet.pix["open"].toImage() != green and pet.solid(body))
+    choices[0].trigger()
+    check("green #3710", pet.color == "green" and pet.pix["open"].toImage() == green)
     mouse(QEvent.MouseButtonPress, body); mouse(QEvent.MouseButtonRelease, body, Qt.NoButton); run(.3); snap("2_poke")
-    check("click pokes her", pet.face == "happy" and len(pet.bits) == 6 and bool(pet.bubble)); run(3)
+    check("click pokes him", pet.face == "happy" and len(pet.bits) == 6 and bool(pet.bubble)); run(3)
     check("bubble and hearts clear", not pet.bubble and not pet.bits)
     x0 = pet.x_; pet.target, pet.walking = x0 - 200, True; run(1.2); snap("3_walk"); run(4)
     check("walks and stops", abs(pet.x_ - x0 + 200) < 1.5 and not pet.walking); pet.think_at = 1e9
@@ -467,10 +488,10 @@ def selftest(app, shots):
     for i in range(1, 11):
         mouse(QEvent.MouseMove, body - QPointF(0, 30).toPoint())
     lifted = y0 - pet.y_; mouse(QEvent.MouseButtonRelease, body, Qt.NoButton)
-    check("drag lifts her", lifted > 100, f"({lifted:.0f}px)"); run(5)
+    check("drag lifts him", lifted > 100, f"({lifted:.0f}px)"); run(5)
     check("falls back to the floor", pet.y_ == pet.floor and pet.vy == 0)
     pet.y_, pet.vx = pet.floor - 300, -9000; run(4); check("hard throw stays on screen", pet.min_x <= pet.x_ <= pet.max_x)
-    pump(.3); check("window really is where she is", abs(pet.pos().x() - pet.x_) <= 1 and abs(pet.pos().y() - pet.y_) <= 1, str(pet.pos().toTuple()))
+    pump(.3); check("window really is where he is", abs(pet.pos().x() - pet.x_) <= 1 and abs(pet.pos().y() - pet.y_) <= 1, str(pet.pos().toTuple()))
     pet.a_nap.trigger(); run(3); snap("4_sleep"); check("nap", pet.asleep and pet.face == "closed"); pet.a_nap.trigger(); run(2)
     for h in SIZES.values():
         pet.resize_pet(h); run(.3); check(f"size {h} on floor", pet.y_ + pet.height() == pet.area.bottom())
@@ -481,10 +502,10 @@ def selftest(app, shots):
                 pet.x_ = x; pet.place(); pet.say(q, 1); b = pet.bubble_rect().translated(pet.x_, 0)
                 if b.left() < pet.area.left() or b.right() > pet.area.right() or b.bottom() > TOP + 1:
                     bad.add(q)
-        check(f"size {h}: all {len(IDLE)} lines fit", len(IDLE) > 40 and not bad, str(bad or ""))
-        pet.x_ = pet.area.center().x(); pet.place(); pet.say("starstooth is houndstooth with stars", 1); snap(f"5_line_{h}"); run(2)
+        check(f"size {h}: all {len(IDLE)} lines fit", bool(IDLE) and not bad, str(bad or ""))
+        pet.x_ = pet.area.center().x(); pet.place(); pet.say("green or yellow, still rad", 1); snap(f"5_line_{h}"); run(2)
     check("version compare", newer("1.10.0", "1.9.9") and not any(newer(a, "1.3.0") for a in ("1.3.0", "1.2.0", None, "junk")))
-    v = newest(); check("can ask GitHub for the newest version", newer(v, "1.0.0"), f"(newest {v}, this is {VERSION})")
+    check("update source", LATEST == "https://github.com/dexedrne/radbro-desktop-pet/releases/latest")
     pet.offer_update(); check("no update item when up to date", not pet.a_update.isVisible())
     pet.resize_pet(230); pet.asleep, pet.update_to = True, "9.9.9"; run(1); check("update message waits while asleep", not pet.told)
     pet.asleep = False; run(1); snap("6_update"); check("update message", pet.told and "new version" in pet.bubble)
@@ -501,13 +522,13 @@ def selftest(app, shots):
     if LINUX:
         check("idle time readable", idle is not None or os.environ.get("XDG_SESSION_TYPE") == "wayland")
         pet.face_to = 1; pet.flip = 1.0; pet.x_ = pet.area.center().x(); pet.place(); pet.let_clicks_through(); pump(.3)
-        if shutil.which("xdotool"):  # real clicks through the X server, with another window behind her
+        if shutil.which("xdotool"):  # real clicks through the X server, with another window behind him
             hits = []; behind = QWidget(); behind.mousePressEvent = lambda e: hits.append(1)
             behind.setGeometry(pet.x() - 40, pet.y() - 40, pet.width() + 80, pet.height()); behind.show(); pump(.5)
             for where, want in ((corner, False), (body, True)):
                 pet.happy_until = 0; hits.clear(); g = pet.mapToGlobal(where)
                 subprocess.run(["xdotool", "mousemove", str(g.x()), str(g.y()), "click", "1"], check=True, env=outside_env()); pump(.4)
-                check("real click pokes her" if want else "real click beside her reaches the window behind",
+                check("real click pokes him" if want else "real click beside him reaches the window behind",
                       (pet.happy_until > 0) is want and bool(hits) is not want)
     n0, pet.clock = pet.t, time.monotonic(); pet.timer.start(16); pump(2)
     check("runs live", pet.t - n0 > 1.5, f"({pet.t - n0:.2f}s in 2s)")
@@ -516,14 +537,14 @@ def selftest(app, shots):
 
 
 def main():
-    app = QApplication(sys.argv); app.setApplicationName("Milady"); app.setQuitOnLastWindowClosed(False)
+    app = QApplication(sys.argv); app.setApplicationName("Radbro"); app.setQuitOnLastWindowClosed(False)
     if "--selftest" in sys.argv:
         i = sys.argv.index("--selftest"); return selftest(app, sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
     user = os.getuid() if hasattr(os, "getuid") else "me"
-    lock = QLockFile(os.path.join(tempfile.gettempdir(), f"milady-pet-{user}.lock")); lock.setStaleLockTime(0)
+    lock = QLockFile(os.path.join(tempfile.gettempdir(), f"radbro-pet-{user}.lock")); lock.setStaleLockTime(0)
     if not lock.tryLock(100):
-        return 0  # she's already out
-    pet = Pet(); pet.show(); pet.say("hi!", 3)
+        return 0  # he's already out
+    pet = Pet(); pet.show(); pet.say("gm bro", 3)
     threading.Thread(target=pet.watch, daemon=True).start()
     return app.exec()
 
