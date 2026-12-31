@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Milady desktop pet for macOS and Linux. (Windows uses MiladyPet.cs.)"""
-import ctypes, ctypes.util, math, os, random, shutil, subprocess, sys, tempfile, time
+import ctypes, ctypes.util, math, os, random, shutil, subprocess, sys, tempfile, threading, time
 
 MAC, LINUX = sys.platform == "darwin", sys.platform.startswith("linux")
 # Wayland doesn't let apps place their own windows, so go through XWayland there.
@@ -12,18 +12,45 @@ from PySide6.QtGui import (QActionGroup, QColor, QCursor, QFont, QFontMetricsF, 
                            QImage, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
+VERSION = "1.3.0"  # keep the same as Version in MiladyPet.cs
+LATEST = "https://github.com/luwei9111/milady-desktop-pet/releases/latest"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ASPECT, SIDE, TOP = 700 / 875, 50, 74
 SIZES = {"Small": 150, "Medium": 230, "Large": 340}
 NAP_AFTER = 180  # seconds
 POKES = ["hehe", "hi hi", "oh! hello", "that tickles", "*happy noises*", "you're doing great", "boop", "again!"]
-IDLE = ["gm", "drink some water?", "nice weather in here", "what are we working on?", "sit up straight ok",
-        "i like it here", "*adjusts fez*"]
+with open(os.path.join(HERE, "quotes.txt"), encoding="utf-8") as f:
+    IDLE = [line.strip() for line in f if line.strip()]
 DROPS = ["wheee", "oof", "do that again", "i'm ok!"]
 
 
 def clamp(v, lo, hi):
     return max(lo, min(hi, v))
+
+
+def outside_env():
+    """The packaged app points LD_LIBRARY_PATH at its own libraries, which breaks other programs."""
+    env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
+    if os.environ.get("LD_LIBRARY_PATH_ORIG"):
+        env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH_ORIG"]
+    return env
+
+
+def newest():
+    """The newest version number on GitHub, like "1.3.0", or None if it can't be known right now."""
+    try:
+        r = subprocess.run(["curl", "-sI", "-m", "15", "-A", "MiladyPet", "-o", os.devnull, "-w", "%{redirect_url}", LATEST],
+                           capture_output=True, text=True, timeout=20, env=outside_env())
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip().rpartition("/tag/v")[2] if "/tag/v" in r.stdout else None
+
+
+def newer(a, b):
+    try:
+        return tuple(map(int, a.split("."))) > tuple(map(int, b.split(".")))
+    except (AttributeError, ValueError):
+        return False
 
 
 class XRect(ctypes.Structure):
@@ -94,9 +121,8 @@ class Desktop:
             win = self._send(int(widget.winId()), b"window", ctypes.c_void_p)
             return self._send(win, b"level", ctypes.c_long) > 0
         if LINUX and shutil.which("xprop"):
-            env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
             wid = str(int(widget.windowHandle().winId()))
-            return "_ABOVE" in subprocess.run(["xprop", "-id", wid, "_NET_WM_STATE"], capture_output=True, text=True, env=env).stdout
+            return "_ABOVE" in subprocess.run(["xprop", "-id", wid, "_NET_WM_STATE"], capture_output=True, text=True, env=outside_env()).stdout
         return None
 
     def x_shape(self, widget, rects):
@@ -130,6 +156,7 @@ class Pet(QWidget):
         self.sx = self.sy = 1.0; self.angle = self.hop = 0.0
         self.last_dx = self.last_dy = 0.0; self.grab_at = None
         self.face, self.bubble, self.bits, self.ignoring, self.shaped = "open", "", [], None, None
+        self.update_to, self.told = None, False
         self.build_menu(); self.resize_pet(SIZES["Medium"], first=True)
         self.clock = time.monotonic(); self.idle_at = 0.0
         self.timer = QTimer(self); self.timer.setTimerType(Qt.PreciseTimer); self.timer.timeout.connect(self.tick)
@@ -191,6 +218,24 @@ class Pet(QWidget):
     def say(self, s, secs):
         self.bubble, self.bubble_until = s, self.t + secs
 
+    def chat(self):
+        s = random.choice(IDLE); self.say(s, 2.5 + len(s) * .06)
+
+    def watch(self):
+        """Runs in the background: looks for a new version at start, then once a day."""
+        time.sleep(8)
+        while True:
+            v = newest()
+            if newer(v, VERSION):
+                self.told, self.update_to = False, v
+            time.sleep(3600 if v is None else 86400)
+
+    def get_update(self):
+        try:
+            subprocess.Popen(["open" if MAC else "xdg-open", LATEST], env=outside_env())
+        except OSError:
+            self.say("i couldn't open your browser", 4)
+
     def emit(self, kind, size, x, y, vx, vy):
         self.bits.append([kind, size, x, y, vx, vy, 1.5])
 
@@ -204,6 +249,7 @@ class Pet(QWidget):
 
     def build_menu(self):
         m = self.menu = QMenu(self)
+        self.a_update = m.addAction(""); self.a_update.setVisible(False); self.a_update.triggered.connect(self.get_update)
         sizes = m.addMenu("Size"); g = QActionGroup(self)
         for name, h in SIZES.items():
             a = sizes.addAction(name); a.setCheckable(True); a.setChecked(name == "Medium"); g.addAction(a)
@@ -215,7 +261,11 @@ class Pet(QWidget):
         self.a_top.toggled.connect(self.set_top)
         m.addSeparator()
         self.a_quit = m.addAction("Bye (quit)"); self.a_quit.triggered.connect(QApplication.quit)
+        m.aboutToShow.connect(self.offer_update)
         m.aboutToShow.connect(lambda: self.a_nap.setText("Wake up" if self.asleep else "Take a nap"))
+
+    def offer_update(self):
+        self.a_update.setText(f"Get the update ({self.update_to})"); self.a_update.setVisible(bool(self.update_to))
 
     def set_wander(self, on):
         self.wander, self.walking = on, False
@@ -275,13 +325,16 @@ class Pet(QWidget):
             self.place()
         elif not self.dragging and self.y_ > fl:
             self.y_ = fl; self.place()
+        if self.update_to and not (self.told or self.asleep or self.dragging or self.bubble):
+            self.told, self.walking, self.think_at = True, False, t + 14
+            self.say("a new version of me is out! right-click me", 12)
         if not (self.asleep or self.dragging or air) and t > self.think_at:
             self.think_at = t + 5 + random.random() * 9; r = random.random()
             if self.wander and r < .55:
                 self.target = clamp(self.x_ + (random.random() - .5) * 900, self.min_x + SIDE, self.max_x - SIDE)
                 self.walking = abs(self.target - self.x_) > 40
             elif r < .72:
-                self.say(random.choice(IDLE), 3)
+                self.chat()
         hop, tilt, sq = 0.0, math.sin(t * 1.1) * 1.3, math.sin(t * 2.4) * .009
         if self.walking and not air and not self.dragging:
             d = self.target - self.x_; self.face_to = 1 if d > 0 else -1
@@ -342,6 +395,18 @@ class Pet(QWidget):
                     self.asleep = False; self.say("oh, you're back!", 2.5)
         self.step(dt); self.let_clicks_through(); self.update()
 
+    def bubble_font(self):
+        f = QFont(self.font()); f.setPixelSize(14)
+        return f
+
+    def bubble_rect(self):
+        """Centred over her, but never off the edge of the screen."""
+        most = self.width() - SIDE - 32
+        b = QFontMetricsF(self.bubble_font()).boundingRect(QRectF(0, 0, most, 400), Qt.AlignCenter | Qt.TextWordWrap, self.bubble)
+        w, h = math.ceil(b.width()) + 24, math.ceil(b.height()) + 11
+        lo, hi = max(1, self.area.left() - self.x_), min(self.width() - 1, self.area.right() - self.x_) - w
+        return QRectF(max(lo, min(hi, (self.width() - w) / 2)), max(1, TOP - h - 22), w, h)
+
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         p.setCompositionMode(QPainter.CompositionMode_Source); p.fillRect(self.rect(), Qt.transparent)
@@ -361,11 +426,9 @@ class Pet(QWidget):
                 p.save(); p.translate(x, y); p.scale(size, size); p.fillPath(h, QColor(214, 30, 62)); p.restore()
         p.setOpacity(1)
         if self.bubble:
-            f = QFont(self.font()); f.setPixelSize(14); p.setFont(f); m = QFontMetricsF(f)
-            w, h = m.horizontalAdvance(self.bubble) + 24, m.height() + 11
-            r = QRectF(max(1, (self.width() - w) / 2), max(1, TOP - h - 22), w, h)
+            p.setFont(self.bubble_font()); r = self.bubble_rect()
             p.setPen(QPen(ink, 1.5)); p.setBrush(Qt.white); p.drawRoundedRect(r, 12, 12)
-            p.drawText(r, Qt.AlignCenter, self.bubble)
+            p.drawText(r.adjusted(11, 0, -11, 0), Qt.AlignCenter | Qt.TextWordWrap, self.bubble)
 
 
 def selftest(app, shots):
@@ -399,7 +462,7 @@ def selftest(app, shots):
     check("click pokes her", pet.face == "happy" and len(pet.bits) == 6 and bool(pet.bubble)); run(3)
     check("bubble and hearts clear", not pet.bubble and not pet.bits)
     x0 = pet.x_; pet.target, pet.walking = x0 - 200, True; run(1.2); snap("3_walk"); run(4)
-    check("walks and stops", abs(pet.x_ - x0 + 200) < 1.5 and not pet.walking)
+    check("walks and stops", abs(pet.x_ - x0 + 200) < 1.5 and not pet.walking); pet.think_at = 1e9
     y0 = pet.y_; mouse(QEvent.MouseButtonPress, body)
     for i in range(1, 11):
         mouse(QEvent.MouseMove, body - QPointF(0, 30).toPoint())
@@ -411,7 +474,22 @@ def selftest(app, shots):
     pet.a_nap.trigger(); run(3); snap("4_sleep"); check("nap", pet.asleep and pet.face == "closed"); pet.a_nap.trigger(); run(2)
     for h in SIZES.values():
         pet.resize_pet(h); run(.3); check(f"size {h} on floor", pet.y_ + pet.height() == pet.area.bottom())
-    pet.resize_pet(230); tops = [pet.desk.on_top(pet)]
+    for h in SIZES.values():  # every line fits, in the middle and at both edges of the screen
+        pet.resize_pet(h); bad = set()
+        for q in IDLE:
+            for x in (pet.min_x, pet.area.center().x(), pet.max_x):
+                pet.x_ = x; pet.place(); pet.say(q, 1); b = pet.bubble_rect().translated(pet.x_, 0)
+                if b.left() < pet.area.left() or b.right() > pet.area.right() or b.bottom() > TOP + 1:
+                    bad.add(q)
+        check(f"size {h}: all {len(IDLE)} lines fit", len(IDLE) > 40 and not bad, str(bad or ""))
+        pet.x_ = pet.area.center().x(); pet.place(); pet.say("starstooth is houndstooth with stars", 1); snap(f"5_line_{h}"); run(2)
+    check("version compare", newer("1.10.0", "1.9.9") and not any(newer(a, "1.3.0") for a in ("1.3.0", "1.2.0", None, "junk")))
+    v = newest(); check("can ask GitHub for the newest version", newer(v, "1.0.0"), f"(newest {v}, this is {VERSION})")
+    pet.offer_update(); check("no update item when up to date", not pet.a_update.isVisible())
+    pet.resize_pet(230); pet.asleep, pet.update_to = True, "9.9.9"; run(1); check("update message waits while asleep", not pet.told)
+    pet.asleep = False; run(1); snap("6_update"); check("update message", pet.told and "new version" in pet.bubble)
+    pet.offer_update(); check("update item in the menu", pet.a_update.isVisible() and "9.9.9" in pet.a_update.text())
+    pet.update_to = None; pet.think_at = 1e9; run(13); tops = [pet.desk.on_top(pet)]
     for _ in range(2):
         pet.a_top.trigger(); pump(.3); tops.append(pet.desk.on_top(pet))
     check("always-on-top toggle", pet.isVisible() and tops in ([True, False, True], [None] * 3), str(tops))
@@ -428,8 +506,7 @@ def selftest(app, shots):
             behind.setGeometry(pet.x() - 40, pet.y() - 40, pet.width() + 80, pet.height()); behind.show(); pump(.5)
             for where, want in ((corner, False), (body, True)):
                 pet.happy_until = 0; hits.clear(); g = pet.mapToGlobal(where)
-                env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
-                subprocess.run(["xdotool", "mousemove", str(g.x()), str(g.y()), "click", "1"], check=True, env=env); pump(.4)
+                subprocess.run(["xdotool", "mousemove", str(g.x()), str(g.y()), "click", "1"], check=True, env=outside_env()); pump(.4)
                 check("real click pokes her" if want else "real click beside her reaches the window behind",
                       (pet.happy_until > 0) is want and bool(hits) is not want)
     n0, pet.clock = pet.t, time.monotonic(); pet.timer.start(16); pump(2)
@@ -447,6 +524,7 @@ def main():
     if not lock.tryLock(100):
         return 0  # she's already out
     pet = Pet(); pet.show(); pet.say("hi!", 3)
+    threading.Thread(target=pet.watch, daemon=True).start()
     return app.exec()
 
 

@@ -36,13 +36,14 @@ The apps aren't code-signed, so you may see a warning the first time you open a 
 
 ## What she does
 
-- Breathes, blinks, wanders around and says hi
+- Breathes, blinks, wanders around and says things, many of them inspired by the [Remilia Wiki](https://wiki.remilia.org/Main_Page)
 - **Click** her for hearts
 - **Drag** her to pick her up, and let go to throw her
 - **Right-click** for size, wandering, naps, always-on-top and quit
 - Falls asleep when you've been away for 3 minutes (except on Linux with Wayland)
+- Tells you when a new version is out (from version 1.3.0). Right-click her and choose **Get the update**
 
-She makes no network connections and keeps no data about you.
+She checks GitHub for the newest version number when she starts and once a day after that. She connects to nothing else and keeps no data about you.
 
 ## Build it yourself
 
@@ -60,6 +61,6 @@ venv/bin/pip install PySide6-Essentials==6.8.3
 venv/bin/python milady_pet.py
 ```
 
-What she says is near the top of `MiladyPet.cs` (Windows) and `milady_pet.py` (Mac and Linux). Her faces are in `sprites/`.
+What she says on her own is in `quotes.txt`, one line each. Her faces are in `sprites/`.
 
 The Mac and Linux versions use Qt through [PySide6](https://doc.qt.io/qtforpython-6/), under the LGPL.

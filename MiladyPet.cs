@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -13,6 +15,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
 [assembly: AssemblyTitle("Milady Desktop Pet")]
+[assembly: AssemblyVersion(Pet.Version)]
 
 class Pet : Window
 {
@@ -21,6 +24,8 @@ class Pet : Window
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
+    public const string Version = "1.3.0";  // keep the same as VERSION in milady_pet.py
+    const string Latest = "https://github.com/luwei9111/milady-desktop-pet/releases/latest";
     const double Aspect = 700.0 / 875.0, Side = 50, Top_ = 74;
     readonly Dictionary<string, BitmapSource> img = new Dictionary<string, BitmapSource>();
     readonly Random rnd = new Random();
@@ -39,8 +44,37 @@ class Pet : Window
     Point grab; double lastDx, lastDy, faceTo = 1;
     string shown = "";
     static readonly string[] Pokes = { "hehe", "hi hi", "oh! hello", "that tickles", "*happy noises*", "you're doing great", "boop", "again!" };
-    static readonly string[] Idle = { "gm", "drink some water?", "nice weather in here", "what are we working on?", "sit up straight ok", "i like it here", "*adjusts fez*" };
+    static readonly string[] Idle = Lines("quotes.txt");
     static readonly string[] Drops = { "wheee", "oof", "do that again", "i'm ok!" };
+
+    static string[] Lines(string name)
+    {
+        using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))
+            return r.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    // --- updates: ask GitHub for the newest version number, and say so if it isn't this one
+    volatile string update; bool told;
+    static string Newest()  // like "1.3.0", or null if it can't be known right now
+    {
+        try
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;  // TLS 1.2
+            var q = (HttpWebRequest)WebRequest.Create(Latest); q.Method = "HEAD"; q.AllowAutoRedirect = false; q.Timeout = 15000; q.UserAgent = "MiladyPet";
+            using (var r = q.GetResponse()) { string to = r.Headers["Location"] ?? ""; int i = to.LastIndexOf("/tag/v"); return i < 0 ? null : to.Substring(i + 6); }
+        }
+        catch (Exception) { return null; }
+    }
+    static bool Newer(string a, string b) { Version x, y; return System.Version.TryParse(a, out x) && System.Version.TryParse(b, out y) && x > y; }
+    void Watch()
+    {
+        Thread.Sleep(8000);
+        for (;;)
+        {
+            string v = Newest(); if (Newer(v, Version)) { told = false; update = v; }
+            Thread.Sleep(v == null ? 3600000 : 86400000);
+        }
+    }
 
     Pet(double h)
     {
@@ -53,7 +87,7 @@ class Pet : Window
         RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality);
         var g = new TransformGroup(); g.Children.Add(flip); g.Children.Add(squash); g.Children.Add(lean);
         pic.RenderTransform = g; pic.RenderTransformOrigin = new Point(.56, 1); pic.Stretch = Stretch.Fill;
-        text.FontFamily = new FontFamily("Segoe UI"); text.FontSize = 14; text.Foreground = new SolidColorBrush(Color.FromRgb(35, 38, 42));
+        text.FontFamily = new FontFamily("Segoe UI"); text.FontSize = 14; text.TextWrapping = TextWrapping.Wrap; text.TextAlignment = TextAlignment.Center; text.Foreground = new SolidColorBrush(Color.FromRgb(35, 38, 42));
         bubble.Child = text; bubble.Background = Brushes.White; bubble.BorderBrush = text.Foreground; bubble.BorderThickness = new Thickness(1.5);
         bubble.CornerRadius = new CornerRadius(12); bubble.Padding = new Thickness(11, 5, 11, 6); bubble.Visibility = Visibility.Hidden; bubble.IsHitTestVisible = false;
         root.Children.Add(pic); root.Children.Add(bubble); Content = root;
@@ -85,8 +119,14 @@ class Pet : Window
 
     void Say(string s, double secs)
     {
-        text.Text = s; bubble.Measure(new Size(400, 100)); bubble.Visibility = Visibility.Visible; bubbleUntil = t + secs;
-        Canvas.SetLeft(bubble, Math.Max(0, (Width - bubble.DesiredSize.Width) / 2)); Canvas.SetTop(bubble, Top_ - bubble.DesiredSize.Height - 22);
+        text.Text = s; text.MaxWidth = Width - Side - 32; bubble.InvalidateMeasure(); bubble.Measure(new Size(400, 400)); bubble.Visibility = Visibility.Visible; bubbleUntil = t + secs;
+        Canvas.SetTop(bubble, Math.Max(0, Top_ - bubble.DesiredSize.Height - 22)); PlaceBubble();
+    }
+    void Chat() { string s = Pick(Idle); Say(s, 2.5 + s.Length * .06); }
+    void PlaceBubble()  // centred over her, but never off the edge of the screen
+    {
+        double w = bubble.DesiredSize.Width, lo = Math.Max(0, Area.Left - x), hi = Math.Min(Width, Area.Right - x) - w;
+        Canvas.SetLeft(bubble, Math.Max(lo, Math.Min(hi, (Width - w) / 2)));
     }
     void Emit(string s, Color c, double size, double px, double py, double dx, double dy)
     {
@@ -125,6 +165,9 @@ class Pet : Window
         foreach (var kv in new[] { new KeyValuePair<string, double>("Small", 150), new KeyValuePair<string, double>("Medium", 230), new KeyValuePair<string, double>("Large", 340) })
         { double h = kv.Value; var i = new MenuItem { Header = kv.Key }; i.Click += delegate { Resize(h); }; size.Items.Add(i); }
         var q = new MenuItem { Header = "Bye (quit)" }; q.Click += delegate { Application.Current.Shutdown(); };
+        var up = new MenuItem { FontWeight = FontWeights.Bold }; up.Click += delegate { try { Process.Start(Latest); } catch (Exception) { Say("i couldn't open your browser", 4); } };
+        m.Opened += delegate { up.Visibility = update == null ? Visibility.Collapsed : Visibility.Visible; up.Header = "Get the update (" + update + ")"; };
+        m.Items.Add(up);
         m.Opened += delegate { z.Header = asleep ? "Wake up" : "Take a nap"; };
         m.Items.Add(size); m.Items.Add(w); m.Items.Add(z); m.Items.Add(top); m.Items.Add(new Separator()); m.Items.Add(q);
         return m;
@@ -143,11 +186,13 @@ class Pet : Window
         }
         else if (!dragging && y > Floor) { y = Floor; Place(); }
 
+        if (update != null && !told && !asleep && !dragging && bubble.Visibility != Visibility.Visible)
+        { told = true; Say("a new version of me is out! right-click me", 12); thinkAt = t + 14; walking = false; }
         if (!asleep && !dragging && !air && t > thinkAt)
         {
             thinkAt = t + 5 + rnd.NextDouble() * 9; double r = rnd.NextDouble();
             if (wander && r < .55) { targetX = Math.Max(MinX + Side, Math.Min(MaxX - Side, x + (rnd.NextDouble() - .5) * 900)); walking = Math.Abs(targetX - x) > 40; }
-            else if (r < .72) Say(Pick(Idle), 3);
+            else if (r < .72) Chat();
         }
         double hop = 0, tilt = Math.Sin(t * 1.1) * 1.3, sq = Math.Sin(t * 2.4) * .009;
         if (walking && !air && !dragging)
@@ -171,7 +216,7 @@ class Pet : Window
         if (t < happyUntil) f = "happy";
         if (asleep) { f = "closed"; if (t > zAt) { zAt = t + 1.3; Emit("z", Color.FromRgb(120, 150, 215), 15 + rnd.Next(9), Side + PetW * .72, Top_ + petH * .05, 12, -30); } }
         Face(f);
-        if (bubble.Visibility == Visibility.Visible && t > bubbleUntil) bubble.Visibility = Visibility.Hidden;
+        if (bubble.Visibility == Visibility.Visible) { if (t > bubbleUntil) bubble.Visibility = Visibility.Hidden; else PlaceBubble(); }
         for (int i = bits.Count - 1; i >= 0; i--)
         {
             var b = bits[i]; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; Canvas.SetLeft(b.el, b.x); Canvas.SetTop(b.el, b.y); b.el.Opacity = Math.Max(0, Math.Min(1, b.life));
@@ -205,11 +250,29 @@ class Pet : Window
         Poke(); Run(.35); Shot(d + "\\2_poke.png"); Run(3);
         log.Add("bubble hidden after poke: " + (bubble.Visibility == Visibility.Hidden) + ", hearts left: " + bits.Count);
         targetX = x - 200; walking = true; double x0 = x; Run(1.2); Shot(d + "\\3_walk_left.png"); Run(4);
-        log.Add("walked: " + Math.Round(x - x0) + " (want -200), stopped: " + !walking);
+        log.Add("walked: " + Math.Round(x - x0) + " (want -200), stopped: " + !walking); thinkAt = 1e9;
         y = Floor - 500; vx = -300; Run(3); log.Add("after drop, off floor by: " + Math.Round(y - Floor, 2) + ", vy=" + vy);
         y = Floor - 300; vx = -9000; Run(4); log.Add("hard throw stays on screen: " + (x >= MinX && x <= MaxX));
         asleep = manualSleep = true; Run(3); Shot(d + "\\4_sleep.png"); asleep = manualSleep = false;
         foreach (double h in new double[] { 150, 340 }) { Resize(h); Run(.5); log.Add("size " + h + " on floor: " + (Math.Abs(Top + Height - Area.Bottom) < 1)); }
+        foreach (double h in new double[] { 150, 230, 340 })  // every line fits, in the middle and at both edges of the screen
+        {
+            Resize(h); int bad = 0;
+            foreach (string q in Idle) foreach (double at in new[] { MinX, Area.Left + 400, MaxX })
+            {
+                x = at; Place(); Say(q, 1); double l = x + Canvas.GetLeft(bubble), top = Canvas.GetTop(bubble);
+                if (l < Area.Left - 1 || l + bubble.DesiredSize.Width > Area.Right + 1 || top + bubble.DesiredSize.Height > Top_ + 1) { bad++; log.Add("  too big: " + q); }
+            }
+            log.Add("size " + h + ": " + Idle.Length + " lines, too big: " + bad);
+            x = Area.Left + 400; Place(); Say("starstooth is houndstooth with stars", 1); Shot(d + "\\5_line_" + h + ".png");
+        }
+        Resize(230); Run(3); thinkAt = 1e9;
+        log.Add("version compare: " + (Newer("1.10.0", "1.9.9") && !Newer("1.3.0", "1.3.0") && !Newer("1.2.0", "1.3.0") && !Newer(null, "1.3.0") && !Newer("junk", "1.3.0")));
+        log.Add("newest on GitHub: " + Newest() + ", this is " + Version);
+        asleep = true; update = "9.9.9"; Run(1); log.Add("update message waits while asleep: " + !told);
+        asleep = false; Run(1); Shot(d + "\\6_update.png"); log.Add("update message shown: " + (told && bubble.Visibility == Visibility.Visible));
+        pic.ContextMenu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent)); var item = (MenuItem)pic.ContextMenu.Items[0];
+        log.Add("menu: " + item.Header + ", " + item.Visibility);
         File.WriteAllLines(d + "\\log.txt", log.ToArray());
     }
 
@@ -221,7 +284,7 @@ class Pet : Window
         {
             if (!mine) return;
             var app = new Application(); var p = new Pet(230);
-            CompositionTarget.Rendering += p.Tick; p.Loaded += delegate { p.Say("hi!", 3); };
+            CompositionTarget.Rendering += p.Tick; p.Loaded += delegate { p.Say("hi!", 3); new Thread(p.Watch) { IsBackground = true }.Start(); };
             app.Run(p);
         }
     }

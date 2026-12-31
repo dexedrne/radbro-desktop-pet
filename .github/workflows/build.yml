@@ -20,6 +20,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Version numbers match  # a mismatch would make her announce updates that don't exist
+        run: |
+          python - <<'EOF'
+          import os, re
+          v = re.search(r'^VERSION = "(.+?)"', open("milady_pet.py", encoding="utf-8").read(), re.M)[1]
+          assert f'Version = "{v}"' in open("MiladyPet.cs", encoding="utf-8").read(), "MiladyPet.cs has another version"
+          assert v.encode("utf-16le") in open("MiladyPet.exe", "rb").read(), "MiladyPet.exe needs rebuilding"
+          ref = os.environ["GITHUB_REF"]
+          assert not ref.startswith("refs/tags/v") or ref == f"refs/tags/v{v}", "the tag has another version"
+          print("version", v)
+          EOF
       - name: Linux libraries
         if: runner.os == 'Linux'
         run: |
@@ -108,4 +119,4 @@ jobs:
           cp MiladyPet.exe out/MiladyPet-windows.exe
           (cd out && sha256sum * > ../SHA256SUMS && mv ../SHA256SUMS .)
           gh release create "$GITHUB_REF_NAME" out/* --title "Milady Desktop Pet $GITHUB_REF_NAME" \
-            --notes "Downloads for Windows, Mac and Linux. See the README for how to open her the first time."
+            --notes-file RELEASE_NOTES.md
