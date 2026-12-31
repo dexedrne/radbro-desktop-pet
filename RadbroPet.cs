@@ -24,7 +24,7 @@ class Pet : Window
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
-    public const string Version = "2.0.0";  // keep the same as VERSION in radbro_pet.py
+    public const string Version = "2.1.0";  // keep the same as VERSION in radbro_pet.py
     const string Latest = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest";
     const double Aspect = 1, Side = 50, Top_ = 74;
     [DllImport("model.dll", CallingConvention = CallingConvention.Cdecl)]
@@ -34,6 +34,9 @@ class Pet : Window
     readonly WriteableBitmap frame = new WriteableBitmap(448, 448, 96, 96, PixelFormats.Bgra32, null);
     readonly byte[] pixels = new byte[448 * 448 * 4];
     IntPtr model;
+    bool eyelids;
+    static readonly string[] Characters = Lines("characters.txt");
+    static string Key(string row) { return row.Substring(0, row.IndexOf(' ')); }
     int action;
     double actionUntil, drawAt;
     bool running;
@@ -87,7 +90,7 @@ class Pet : Window
     Pet(double h)
     {
         petH = h;
-        LoadModel("green");
+        LoadModel(Key(Characters[0]));
         Closed += delegate { Marshal.FreeHGlobal(model); };
         Title = "Radbro"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
@@ -138,6 +141,7 @@ class Pet : Window
             }
             Marshal.FreeHGlobal(model);
             model = next;
+            eyelids = color == "green" || color == "yellow" || color == "667";
         }
         drawAt = t - .05;
         DrawModel(0);
@@ -162,7 +166,7 @@ class Pet : Window
         else if (land < 1.6) clip = 7;
         else if (walking) { clip = running ? 8 : 1; turn = .68 * faceTo; }
         else clip = t < actionUntil ? action : 0;
-        drawRig(pixels, clip, (float)(t - drawAt), (float)turn, blink);
+        drawRig(pixels, clip, (float)(t - drawAt), (float)turn, eyelids ? blink : asleep ? 4 : 0);
         frame.WritePixels(new Int32Rect(0, 0, 448, 448), pixels, 448 * 4, 0);
         drawAt = t;
     }
@@ -222,11 +226,17 @@ class Pet : Window
         m.Items.Add(up);
         m.Opened += delegate { z.Header = asleep ? "Wake up" : "Take a nap"; };
         var bro = new MenuItem { Header = "Radbro" };
-        var green = new MenuItem { Header = "Green #3710", IsChecked = true };
-        var yellow = new MenuItem { Header = "Yellow #3704" };
-        green.Click += delegate { LoadModel("green"); green.IsChecked = true; yellow.IsChecked = false; };
-        yellow.Click += delegate { LoadModel("yellow"); green.IsChecked = false; yellow.IsChecked = true; };
-        bro.Items.Add(green); bro.Items.Add(yellow); m.Items.Add(bro);
+        foreach (string row in Characters)
+        {
+            string key = Key(row);
+            var choice = new MenuItem { Header = row.Substring(key.Length + 1), IsChecked = row == Characters[0] };
+            choice.Click += delegate {
+                LoadModel(key);
+                foreach (MenuItem item in bro.Items) item.IsChecked = item == choice;
+            };
+            bro.Items.Add(choice);
+        }
+        m.Items.Add(bro);
         var actions = new MenuItem { Header = "Animations" };
         foreach (var label in new[] { "Wave", "Dance", "Cheer" })
         {
@@ -313,8 +323,11 @@ class Pet : Window
     {
         var log = new List<string>(); thinkAt = 1e9; wander = false;
         Run(1); Shot(d + "\\1_idle.png");
-        LoadModel("yellow"); Perform(3); Run(.95); Shot(d + "\\yellow.png");
-        LoadModel("green"); Poke(); Run(.85); Shot(d + "\\2_poke.png"); Run(3);
+        foreach (string row in Characters)
+        {
+            LoadModel(Key(row)); Perform(3); Run(.95); Shot(d + "\\" + Key(row) + ".png");
+        }
+        LoadModel(Key(Characters[0])); Poke(); Run(.85); Shot(d + "\\2_poke.png"); Run(3);
         log.Add("bubble hidden after poke: " + (bubble.Visibility == Visibility.Hidden) + ", hearts left: " + bits.Count);
         targetX = x - 200; walking = true; double x0 = x; Run(1.2); Shot(d + "\\3_walk_left.png"); Run(4);
         log.Add("walked: " + Math.Round(x - x0) + " (want -200), stopped: " + !walking); thinkAt = 1e9;

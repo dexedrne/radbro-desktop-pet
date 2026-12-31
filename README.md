@@ -2,9 +2,16 @@
 
 A little 3D Radbro who runs across your desktop, waves when you click him, and occasionally breaks into a dance.
 
-![Green-haired Radbro 3710 waves while yellow-haired Radbro 3704 dances](docs/radbros.gif)
+![All eight animated Radbros, from green-haired #3710 to violet-haired #4764](docs/crew.gif)
 
-**Green #3710** greets you with “gm bro” at launch. To switch, right-click him and choose **Radbro → Yellow #3704**. The preview shows both models side by side. One pet runs at a time.
+**Green #3710** greets you with “gm bro” at launch. Right-click him and open **Radbro** to pick another character. You can switch at any time without restarting.
+
+| Character | Character |
+| --- | --- |
+| Green #3710 | Yellow #3704 |
+| Trucker Cap #96 | Nobody #652 |
+| Straw Hat #667 | Cowboy #723 |
+| Ghost #2564 | Violet #4764 |
 
 [Windows setup](#windows-x64) · [Linux and macOS setup](#linux-and-macos) · [Hyprland tips](#wayland-and-hyprland) · [Release notes](RELEASE_NOTES.md)
 
@@ -90,7 +97,7 @@ Run `hyprctl reload` to apply it.
 
 Edit [quotes.txt](quotes.txt) to change what Radbro says while wandering. Keep at least one nonempty line. Restart the Python app or rebuild the Windows executable to pick up changes.
 
-Both characters use [rigged 3D models](models/README.md) with nine animations each. The [renderer](model.c) blends between poses as Radbro moves. The [Windows app](RadbroPet.cs) and [Linux and macOS app](radbro_pet.py) share the same models.
+All eight characters use [rigged 3D models](models/README.md) with nine animations each. The [renderer](model.c) blends between poses as Radbro moves. The [Windows app](RadbroPet.cs) and [Linux and macOS app](radbro_pet.py) share the same models.
 
 ## Updates and credits
 

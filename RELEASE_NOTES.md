@@ -1,16 +1,8 @@
-# Radbro Desktop Pet 2.0.0
+# Radbro Desktop Pet 2.1.0
 
-Radbro is now a full-body 3D desktop pet. Green **#3710** and yellow **#3704** each have nine animations. Right-click **Radbro** to switch characters.
+Six new Radbros join Green #3710 and Yellow #3704. Right-click **Radbro** to switch to Trucker Cap #96, Nobody #652, Straw Hat #667, Cowboy #723, Ghost #2564, or Violet #4764. Each character has all nine 3D animations.
 
-![Green Radbro waves and yellow Radbro dances](https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/docs/radbros.gif)
-
-## What changed
-
-- Click for a wave and hearts, or choose **Animations → Dance** or **Cheer**.
-- Watch Radbro look around, walk short distances, and run across longer gaps.
-- Pick him up, toss him, and watch him land.
-- On Linux, drag between monitors and release gently to park him. Choose **Wander around** to let him roam again.
-- Linux builds support OpenGL acceleration and adjust the pet’s position when a display disconnects.
+![The eight Radbros](https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/docs/crew.gif)
 
 ## Running a packaged build
 

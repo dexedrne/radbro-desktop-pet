@@ -10,7 +10,7 @@ os.makedirs("build", exist_ok=True); icon.resize((512, 512)).save("build/icon.pn
 needed = ["__future__", "argparse", "ast", "base64", "collections.abc", "contextlib", "copy", "dataclasses", "dis", "enum",
           "functools", "importlib.resources", "inspect", "io", "keyword", "operator", "pathlib", "re", "shutil", "tempfile",
           "textwrap", "timeit", "traceback", "types", "typing", "zipfile", "zipimport"]
-a = Analysis(["radbro_pet.py"], binaries=[("model.so", ".")], datas=[("models/*.rig", "models"), ("quotes.txt", "."), ("sprites/LICENSE", "sprites")], hiddenimports=needed,
+a = Analysis(["radbro_pet.py"], binaries=[("model.so", ".")], datas=[("models/*.rig", "models"), ("quotes.txt", "."), ("characters.txt", "."), ("sprites/LICENSE", "sprites")], hiddenimports=needed,
              excludes=["tkinter", "PIL", "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick"])
 pyz = PYZ(a.pure)
 if sys.platform == "darwin":

@@ -12,11 +12,13 @@ from PySide6.QtGui import (QActionGroup, QColor, QCursor, QFont, QFontMetricsF, 
                            QImage, QMouseEvent, QPainter, QPainterPath, QPen)
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
-VERSION = "2.0.0"  # keep the same as Version in RadbroPet.cs
+VERSION = "2.1.0"  # keep the same as Version in RadbroPet.cs
 LATEST = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ASPECT, SIDE, TOP = 1, 50, 74
 SIZES = {"Small": 150, "Medium": 230, "Large": 340}
+with open(os.path.join(HERE, "characters.txt"), encoding="utf-8") as f:
+    CHARACTERS = dict(line.strip().split(" ", 1) for line in f if line.strip())
 NAP_AFTER = 180  # seconds
 POKES = ["gm bro", "fist bump", "rad!", "love u bro", "we ride"]
 with open(os.path.join(HERE, "quotes.txt"), encoding="utf-8") as f:
@@ -150,7 +152,7 @@ class Pet(QWidget):
             self.hypr = os.path.expandvars("$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock")
         self.perch = None
         self.screen_area = QRectF(QGuiApplication.primaryScreen().availableGeometry())
-        self.color = "green"
+        self.color = next(iter(CHARACTERS))
         self.renderer = ctypes.CDLL(os.path.join(HERE, "model.so"))
         self.renderer.bindRig.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
         self.renderer.drawRig.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_float, ctypes.c_float, ctypes.c_int]
@@ -169,7 +171,7 @@ class Pet(QWidget):
         self.last_dx = self.last_dy = 0.0; self.grab_at = None
         self.face, self.bubble, self.bits, self.ignoring, self.shaped = "open", "", [], None, None
         self.update_to, self.told = None, False
-        self.build_menu(); self.choose_bro("green"); self.resize_pet(SIZES["Medium"], first=True)
+        self.build_menu(); self.choose_bro(self.color); self.resize_pet(SIZES["Medium"], first=True)
         self.clock = time.monotonic(); self.idle_at = 0.0
         self.timer = QTimer(self); self.timer.setTimerType(Qt.PreciseTimer); self.timer.timeout.connect(self.tick)
         if live:
@@ -311,7 +313,7 @@ class Pet(QWidget):
         self.a_update = m.addAction(""); self.a_update.setVisible(False); self.a_update.triggered.connect(self.get_update)
         characters = m.addMenu("Radbro")
         group = QActionGroup(self)
-        for color, label in (("green", "Green #3710"), ("yellow", "Yellow #3704")):
+        for color, label in CHARACTERS.items():
             action = characters.addAction(label)
             action.setCheckable(True); action.setChecked(color == self.color); group.addAction(action)
             action.triggered.connect(lambda _, c=color: self.choose_bro(c))
@@ -364,6 +366,9 @@ class Pet(QWidget):
         else:
             self.clip = self.action if self.t < self.action_until else 0
         blink = 3 if self.asleep else {"half": 1, "closed": 2}.get(self.face, 0)
+        # Painted eyelids only fit these faces.
+        if self.color not in ("green", "yellow", "667"):
+            blink = 4 if self.asleep else 0
         self.renderer.drawRig(self.pixels, self.clip, dt, turn, blink)
         self.draw_at = self.t
 
@@ -602,7 +607,7 @@ def selftest(app, shots):
     check("he is drawn", img.pixelColor(int(body.x() * r), int(body.y() * r)).alpha() > 200)
     check("hit test", pet.solid(body) and not pet.solid(corner))
     choices = pet.menu.actions()[1].menu().actions()
-    for index, color in [(1, "yellow"), (0, "green")]:
+    for index, color in reversed(list(enumerate(CHARACTERS))):
         choices[index].trigger(); snap(color)
         check(color + " model", pet.color == color and pet.solid(body))
         for clip in (2, 3, 4):

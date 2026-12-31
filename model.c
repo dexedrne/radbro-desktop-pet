@@ -182,8 +182,8 @@ API void drawRig(U *out,int clip,float dt,float turn,int blink){
     }
     elapsed+=dt;
     int count=rig[clip+2];
-    float frame=clip==IDLE && blink==3 ? 85 : elapsed*(clip==IDLE?12:24);
-    if(blink==3) eyes=2;
+    float frame=clip==IDLE && blink>=3 ? 85 : elapsed*(clip==IDLE?12:24);
+    if(blink>=3) eyes=blink==3 ? 2 : 0;  // 4 keeps painted glasses and fixed expressions intact.
     int f=(int)frame%count;
     const float *m=frames+(offset+f)*STRIDE,*next=frames+(offset+(f+1)%count)*STRIDE;
     float blend=low(1,elapsed/.18f);
