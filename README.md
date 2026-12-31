@@ -91,7 +91,8 @@ Add this rule to your Hyprland Lua configuration. It applies only to the Radbro 
 
 ```lua
 hl.window_rule({
-    match = { class = "^Radbro$" },
+    match = { class = "^Radbro$", title = "^Radbro$" },
+    no_focus = true,
     border_size = 0,
     rounding = 0,
     no_blur = true,
@@ -108,7 +109,11 @@ Run `hyprctl reload` to apply it.
 
 ## Make him yours
 
-Edit [quotes.txt](quotes.txt) to change what Radbro says while wandering. Keep at least one nonempty line. Restart the Python app or rebuild the Windows executable to pick up changes.
+Right-click the pet and choose **Phrases & behavior**. Edit **Idle**, **Click**, **Landing**, **Startup**, or **Wake**. Enter one phrase per line, up to 60 characters. Turn a category off to keep its lines for later. A blank list stays silent.
+
+Toggle **Hearts**, **Auto dances**, or **Auto naps** independently. You can still start an animation or take a nap from the menu. Choose **Save** to apply changes immediately. **Restore defaults** resets the whole panel once you save. Each app stores its own preferences on this computer.
+
+To silence scheduled price and wallet updates, choose **Crypto → Frequency → Only when asked**. For a custom build, [quotes.txt](quotes.txt) supplies the default idle lines.
 
 All eight characters use [rigged 3D models](models/README.md) with nine animations each. The [renderer](model.c) blends between poses as Radbro moves. The [Windows app](RadbroPet.cs) and [Linux and macOS app](radbro_pet.py) share the same models.
 

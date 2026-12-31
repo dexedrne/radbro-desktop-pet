@@ -1,3 +1,9 @@
+# Radbro Desktop Pet 2.3.0
+
+Right-click **Phrases & behavior** to customize idle, click, landing, startup, and wake lines. Switch each group, hearts, automatic dances, and automatic naps on or off. Save changes locally or restore the defaults.
+
+The pet leaves keyboard focus with the app underneath so you can keep copying and pasting. On Hyprland, use the updated window rule in the README to keep the settings dialogs focusable.
+
 # Radbro Desktop Pet 2.2.0
 
 Right-click **Crypto** to see the BTC, ETH, or SOL price in USD. Set **Frequency** to 1, 5, 15, 30, or 60 minutes or **Only when asked**. Automatic updates rotate through one item per bubble.
