@@ -7,7 +7,7 @@
   <a href="#linux-and-macos">Linux &amp; macOS setup</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#prices-and-watchlists">Wallets &amp; prices</a> ·
-  <a href="RELEASE_NOTES.md">What's new in 2.3.1</a>
+  <a href="RELEASE_NOTES.md">What's new in 2.4.0</a>
 </p>
 
 <p align="center"><img src="docs/crew.gif" width="800" alt="Eight animated 3D Radbros waving, dancing and cheering"></p>
@@ -45,6 +45,18 @@ again
 Give **Idle**, **Click**, **Landing**, **Startup**, and **Wake** their own lines. Each line can be up to 60 characters. A blank list stays silent. Switch a category off to mute it and keep your writing.
 
 **Hearts**, **Auto dances**, and **Auto naps** have separate switches. Manual animations and naps still work. **Restore defaults** resets the whole panel when you save. Preferences stay on this computer.
+
+### Dance to music
+
+Play a song and give him a few seconds. He dances in place, even when parked. Pause playback and he settles down. You can still grab him, ask him to wave, or put him to sleep.
+
+Right-click → **Phrases & behavior** → **Dance to music**. This is separate from **Auto dances**, which controls random moves. If you previously disabled random dances, turn music mode on here.
+
+- **Linux** uses `playerctl` for media player status, with `pactl` as a fallback when no player reports a status.
+- **Windows** checks the default playback device's output level.
+- **macOS** starts with music mode off. Enable it to check Music and Spotify. macOS may ask for Automation permission.
+
+Detection runs locally and never uses the microphone. Videos or other sustained audio can trigger dancing too. The animation loops independently of the beat.
 
 ## Prices and watchlists
 

@@ -1,5 +1,9 @@
 # Radbro Desktop Pet changes
 
+## 2.4.0 · Dance to music
+
+The pet dances in place during playback, even with wandering turned off. Open **Phrases & behavior** to toggle **Dance to music** independently of random dances. This uses local playback status or output levels and never opens the microphone.
+
 ## 2.3.1 · Across monitors
 
 Drag Radbro between monitors, including screens above or to the left of your main display. Pause before letting go to drop him on the destination screen. A sideways fling can carry him across a shared edge.
