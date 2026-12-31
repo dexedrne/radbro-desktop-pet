@@ -1,3 +1,7 @@
+# Radbro Desktop Pet 2.3.1
+
+Drag Radbro between monitors, including screens above or to the left of your main display. Pause before letting go to drop him on the destination screen. A sideways fling can carry him across a shared edge.
+
 # Radbro Desktop Pet 2.3.0
 
 Right-click **Phrases & behavior** to customize idle, click, landing, startup, and wake lines. Switch each group, hearts, automatic dances, and automatic naps on or off. Save changes locally or restore the defaults.
