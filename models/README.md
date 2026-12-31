@@ -1,0 +1,3 @@
+Each little-endian rig contains the textured mesh and animation transforms for one Radbro. Green is #3710 and yellow is #3704. See the [asset license](../sprites/LICENSE).
+
+The first eleven unsigned 32-bit words give the vertex count, index count and nine clip lengths at 24 samples per second. Clip order matches the enum in `model.c`. Each vertex contains nine floats (XYZ, UV, four weights) and four byte-sized joint indices. Unsigned 32-bit triangle indices follow. Every frame stores 24 row-major 3×4 skinning matrices with horizontal root motion removed. The last 4 MiB hold the 1024×1024 BGRA texture, bottom row first.

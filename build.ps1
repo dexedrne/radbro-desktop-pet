@@ -1,8 +1,16 @@
-# Rebuilds RadbroPet.exe using the C# compiler that ships with Windows.
+param([switch]$PrebuiltRenderer)
 $here = $PSScriptRoot
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
-$res = Get-ChildItem "$here\sprites\*.png" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+if (!$PrebuiltRenderer) {
+    $ErrorActionPreference = 'Stop'
+    & clang -O3 -ffreestanding -fno-stack-protector -c "$here\model.c" -o "$here\model.obj"
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    & lld-link /dll /noentry /nodefaultlib "/out:$here\model.dll" "$here\model.obj"
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
+if (!(Test-Path "$here\model.dll")) { throw "Missing model.dll" }
+$res = Get-ChildItem "$here\models\*.rig" | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 $res += "/resource:$here\quotes.txt,quotes.txt"
 $res += "/resource:$here\sprites\LICENSE,sprites.LICENSE"
-& "$fw\csc.exe" /nologo /target:winexe /optimize+ "/out:$here\RadbroPet.exe" "/lib:$fw\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll $res "$here\RadbroPet.cs"
+& "$fw\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/out:$here\RadbroPet.exe" "/lib:$fw\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /r:System.Xaml.dll $res "$here\RadbroPet.cs"
 exit $LASTEXITCODE

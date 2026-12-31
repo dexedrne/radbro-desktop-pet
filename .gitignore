@@ -3,3 +3,7 @@ dist/
 __pycache__/
 .venv/
 RadbroPet.exe
+model.so
+model.dll
+model.obj
+model.lib

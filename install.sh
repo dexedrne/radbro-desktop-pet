@@ -30,7 +30,7 @@ main() {
       dir="$HOME/.local/share/radbro-desktop-pet"
       menu="$HOME/.local/share/applications/radbro-desktop-pet.desktop"
       ;;
-    *) die "this installer is for Mac and Linux. On Windows, download RadbroPet-windows.exe instead." ;;
+    *) die "this installer is for Mac and Linux. On Windows, download RadbroPet-windows.zip instead." ;;
   esac
 
   if [ "${1:-}" = --uninstall ]; then

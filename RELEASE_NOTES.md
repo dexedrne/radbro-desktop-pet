@@ -1,5 +1,5 @@
-Radbro Desktop Pet starts with green-haired #3710. Right-click and choose **Radbro → Yellow #3704** to switch.
+Radbro Desktop Pet 2.0 renders both Radbros in 3D. Click for a wave or try **Animations → Dance** and **Animations → Cheer**. Drag to pick him up. On Linux, release gently to place him or flick to throw.
 
-Click for a wave and hearts, drag to throw, or right-click for size, wandering, naps and quit.
+On Windows, extract the whole zip before launching RadbroPet.exe. Keep model.dll beside it.
 
 The apps are unsigned. See the README for source builds and Wayland limitations.
