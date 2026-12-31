@@ -17,14 +17,14 @@ using System.Windows.Shapes;
 [assembly: AssemblyTitle("Radbro Desktop Pet")]
 [assembly: AssemblyVersion(Pet.Version)]
 
-class Pet : Window
+partial class Pet : Window
 {
     [StructLayout(LayoutKind.Sequential)] struct LII { public uint cb; public uint t; }
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LII i);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
-    public const string Version = "2.1.0";  // keep the same as VERSION in radbro_pet.py
+    public const string Version = "2.2.0";  // keep the same as VERSION in radbro_pet.py
     const string Latest = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest";
     const double Aspect = 1, Side = 50, Top_ = 74;
     [DllImport("model.dll", CallingConvention = CallingConvention.Cdecl)]
@@ -246,6 +246,7 @@ class Pet : Window
             actions.Items.Add(item);
         }
         m.Items.Add(actions);
+        m.Items.Add(CryptoMenu());
         m.Items.Add(size); m.Items.Add(w); m.Items.Add(z); m.Items.Add(top); m.Items.Add(new Separator()); m.Items.Add(q);
         return m;
     }
