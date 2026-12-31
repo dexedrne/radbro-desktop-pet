@@ -1,26 +1,28 @@
-# Radbro Desktop Pet 2.3.1
+# Radbro Desktop Pet changes
+
+## 2.3.1 · Across monitors
 
 Drag Radbro between monitors, including screens above or to the left of your main display. Pause before letting go to drop him on the destination screen. A sideways fling can carry him across a shared edge.
 
-# Radbro Desktop Pet 2.3.0
+## 2.3.0
 
 Right-click **Phrases & behavior** to customize idle, click, landing, startup, and wake lines. Switch each group, hearts, automatic dances, and automatic naps on or off. Save changes locally or restore the defaults.
 
 The pet leaves keyboard focus with the app underneath so you can keep copying and pasting. On Hyprland, use the updated window rule in the README to keep the settings dialogs focusable.
 
-# Radbro Desktop Pet 2.2.0
+## 2.2.0
 
 Right-click **Crypto** to see the BTC, ETH, or SOL price in USD. Set **Frequency** to 1, 5, 15, 30, or 60 minutes or **Only when asked**. Automatic updates rotate through one item per bubble.
 
 Track a public wallet balance on Ethereum, Solana, or Bitcoin, or a token price on Ethereum or Solana. Each pet saves its watchlist locally. Public addresses go to the relevant data provider, and balances may appear on screen. Never enter a private key or seed phrase.
 
-# Radbro Desktop Pet 2.1.0
+## 2.1.0
 
 Six new Radbros join Green #3710 and Yellow #3704. Right-click **Radbro** to switch to Trucker Cap #96, Nobody #652, Straw Hat #667, Cowboy #723, Ghost #2564, or Violet #4764. Each character has all nine 3D animations.
 
 ![The eight Radbros](https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/docs/crew.gif)
 
-## Running a packaged build
+### Running a packaged build
 
 | Platform | How to launch |
 | --- | --- |
