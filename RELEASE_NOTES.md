@@ -1,5 +1,23 @@
-Radbro Desktop Pet 2.0 renders both Radbros in 3D. Click for a wave or try **Animations → Dance** and **Animations → Cheer**. Drag to pick him up. On Linux, release gently to place him or flick to throw.
+# Radbro Desktop Pet 2.0.0
 
-On Windows, extract the whole zip before launching RadbroPet.exe. Keep model.dll beside it.
+Radbro is now a full-body 3D desktop pet. Green **#3710** and yellow **#3704** each have nine animations. Right-click **Radbro** to switch characters.
 
-The apps are unsigned. See the README for source builds and Wayland limitations.
+![Green Radbro waves and yellow Radbro dances](https://raw.githubusercontent.com/dexedrne/radbro-desktop-pet/main/docs/radbros.gif)
+
+## What changed
+
+- Click for a wave and hearts, or choose **Animations → Dance** or **Cheer**.
+- Watch Radbro look around, walk short distances, and run across longer gaps.
+- Pick him up, toss him, and watch him land.
+- On Linux, drag between monitors and release gently to park him. Choose **Wander around** to let him roam again.
+- Linux builds support OpenGL acceleration and adjust the pet’s position when a display disconnects.
+
+## Running a packaged build
+
+| Platform | How to launch |
+| --- | --- |
+| Windows x64 | Extract the entire ZIP. Run `RadbroPet.exe` with `model.dll` beside it. |
+| Linux x64 | Extract the archive and run `./RadbroPet`. Wayland desktops need XWayland. |
+| macOS | Extract the ZIP and open `RadbroPet.app`. |
+
+The apps are unsigned. See the [README](https://github.com/dexedrne/radbro-desktop-pet#run-from-source) for source builds and Hyprland window settings.

@@ -1,16 +1,55 @@
 # Radbro Desktop Pet
 
-<img src="sprites/green-open.png" width="210" alt="Green-haired Radbro #3710"> <img src="sprites/yellow-happy.png" width="210" alt="Yellow-haired Radbro #3704">
+A little 3D Radbro who runs across your desktop, waves when you click him, and occasionally breaks into a dance.
 
-Green-haired **#3710** starts on your desktop. Right-click the pet and choose **Radbro → Yellow #3704** to switch. You can switch back from the same menu.
+![Green-haired Radbro 3710 waves while yellow-haired Radbro 3704 dances](docs/radbros.gif)
 
-Each pet is a textured 3D model with nine skeletal animations. Click for a wave and hearts, or right-click **Animations** to wave, dance or cheer. Radbro walks on short trips, runs on longer ones, hangs when picked up and lands after a throw.
+**Green #3710** greets you with “gm bro” at launch. To switch, right-click him and choose **Radbro → Yellow #3704**. The preview shows both models side by side. One pet runs at a time.
 
-On Linux, drag and release gently to park Radbro on either monitor. This pauses wandering. Turn **Wander around** back on to return to the bottom. Flick and release to throw. On Windows and macOS, releasing the pet lets him fall. Right-click to change size, toggle wandering or always-on-top, take a nap, or quit.
+[Windows setup](#windows-x64) · [Linux and macOS setup](#linux-and-macos) · [Hyprland tips](#wayland-and-hyprland) · [Release notes](RELEASE_NOTES.md)
+
+## Play with Radbro
+
+| What you want | What to do |
+| --- | --- |
+| Say hi | Click him for a wave, a reply, and six hearts. |
+| Pick him up | Hold the left mouse button and drag. He hangs from your pointer. |
+| Throw him | Flick and release. He falls, bounces, and lands. |
+| Park him on Linux | Drag to a spot on either monitor, pause, then release. This turns off wandering. |
+| Let him roam again | Right-click → **Wander around**. He walks short distances and runs longer ones. |
+| Pick a move | Right-click → **Animations** → **Wave**, **Dance**, or **Cheer**. |
+| Resize him | Right-click → **Size** → **Small**, **Medium**, or **Large**. |
+| Put him to sleep | Right-click → **Take a nap**. Click him to wake him up. |
+| Change window behavior | Right-click → **Always on top**. |
+| Close the app | Right-click → **Bye (quit)**. |
+
+On Windows and macOS, letting go drops Radbro to the bottom of the screen. On Linux, a gentle release leaves him where you put him.
 
 ## Run from source
 
-On Linux or macOS, use Python 3.9–3.13 and a C compiler. Linux builds use the GPU when pkg-config finds OpenGL and EGL development files. A software renderer handles other systems. From the repository directory run
+[Download the source ZIP](https://github.com/dexedrne/radbro-desktop-pet/archive/refs/heads/main.zip) and extract it, or clone the repository with Git.
+
+```sh
+git clone https://github.com/dexedrne/radbro-desktop-pet.git
+cd radbro-desktop-pet
+```
+
+Run the commands below from the folder containing `model.c`. The [installer](install.sh) needs packaged files from [GitHub Releases](https://github.com/dexedrne/radbro-desktop-pet/releases). If there are no downloads there, use the source instructions below.
+
+### Windows x64
+
+Install LLVM and make sure `clang` and `lld-link` are on your PATH. The build also uses the .NET Framework C# compiler. Open PowerShell in the project folder.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+.\RadbroPet.exe
+```
+
+Keep **RadbroPet.exe** and **model.dll** in the same folder. After the first build, double-click the executable to launch him again.
+
+### Linux and macOS
+
+Use Python 3.9–3.13 and a C compiler. On Linux, the build enables GPU rendering when `pkg-config` finds the OpenGL and EGL development files. Otherwise it builds the software renderer. On macOS, the build uses the Xcode command line tools.
 
 ```sh
 ./build-model.sh
@@ -19,23 +58,42 @@ python3 -m venv .venv
 .venv/bin/python radbro_pet.py
 ```
 
-On Wayland, run with XWayland available for window positioning. Automatic naps are disabled there, and some compositors ignore always-on-top.
+To launch again, run only the last command. If you see an error about a missing `model.so`, rerun `./build-model.sh` from the project folder.
 
-If Hyprland draws a rectangle around the pet, add this window rule to your Hyprland Lua configuration and run `hyprctl reload`.
+### Wayland and Hyprland
+
+Radbro uses XWayland for window positioning. Automatic naps are disabled on Wayland, and some compositors ignore **Always on top**. You can still start a nap from the menu.
+
+<details>
+<summary>Remove the box, shadow, or blur around Radbro on Hyprland</summary>
+
+Add this rule to your Hyprland Lua configuration. It applies only to the Radbro window.
 
 ```lua
-hl.window_rule({ match = { class = "^Radbro$" }, border_size = 0, rounding = 0, no_blur = true, no_shadow = true, no_dim = true, no_anim = true, opacity = "1.0 override 1.0 override 1.0 override" })
+hl.window_rule({
+    match = { class = "^Radbro$" },
+    border_size = 0,
+    rounding = 0,
+    no_blur = true,
+    no_shadow = true,
+    no_dim = true,
+    no_anim = true,
+    opacity = "1.0 override 1.0 override 1.0 override"
+})
 ```
 
-On x64 Windows, keep `RadbroPet.exe` and `model.dll` together after extracting the zip. To build from source, install LLVM with `clang` and `lld-link` on PATH and open PowerShell in the repository directory.
+Run `hyprctl reload` to apply it.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
-.\RadbroPet.exe
-```
+</details>
 
-Edit `quotes.txt` to change what the pet says. Rebuild after editing if using the Windows executable. The pet checks this fork's GitHub releases for updates at startup and daily, retrying after an hour if unavailable.
+## Make him yours
 
-## Credits
+Edit [quotes.txt](quotes.txt) to change what Radbro says while wandering. Keep at least one nonempty line. Restart the Python app or rebuild the Windows executable to pick up changes.
 
-Forked from [Milady Desktop Pet by luwei9111](https://github.com/luwei9111/milady-desktop-pet). The Radbro models, animation data and portraits use the [Viral Public License](sprites/LICENSE). The macOS and Linux versions use Qt through [PySide6](https://doc.qt.io/qtforpython-6/) under the LGPL.
+Both characters use [rigged 3D models](models/README.md) with nine animations each. The [renderer](model.c) blends between poses as Radbro moves. The [Windows app](RadbroPet.cs) and [Linux and macOS app](radbro_pet.py) share the same models.
+
+## Updates and credits
+
+Radbro checks this fork’s GitHub releases at startup and once a day, retrying after an hour if the check fails. **Get the update** opens the release page in your browser.
+
+Forked from [Milady Desktop Pet by luwei9111](https://github.com/luwei9111/milady-desktop-pet). The Radbro models, animations, and artwork use the [Viral Public License](sprites/LICENSE). Linux and macOS use Qt through [PySide6](https://doc.qt.io/qtforpython-6/) under the LGPL.
