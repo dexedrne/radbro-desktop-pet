@@ -183,7 +183,8 @@ class Pet(QWidget):
                 continue
             p = QPixmap.fromImage(img.scaled(round(self.pet_w * r), round(h * r), Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
             p.setDevicePixelRatio(r); self.pix[n] = p
-        self.small = self.src[self.color, "open"].scaled(round(self.pet_w), h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        self.masks = {n: self.src[self.color, n].scaled(round(self.pet_w), h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+                      for n in ("open", "happy")}
         self.x_ = self.area.right() - self.width() - 60 if first else mid - self.width() / 2
         self.y_ = self.floor; self.vx = self.vy = 0.0; self.walking = False; self.shaped = None
         self.place()
@@ -191,6 +192,10 @@ class Pet(QWidget):
     def place(self):
         self.x_ = clamp(self.x_, self.min_x, self.max_x)
         self.move(round(self.x_), round(self.y_))
+
+    @property
+    def small(self):
+        return self.masks["happy" if self.face == "happy" else "open"]
 
     def solid(self, p):
         """Is this window point on him (and not on a see-through part)?"""
@@ -206,16 +211,22 @@ class Pet(QWidget):
             if ig != self.ignoring:
                 self.ignoring = ig; self.desk.mac_ignore(self, ig)
         elif LINUX:
-            key = (int(self.windowHandle().winId()), self.pet_h, self.flip < 0)
+            key = (int(self.windowHandle().winId()), self.pet_h, self.flip < 0, self.face == "happy")
             if key != self.shaped:
                 self.shaped = key; r = self.devicePixelRatioF(); rects = []; step = 6
-                for y in range(0, self.small.height(), step):
-                    xs = [x for x in range(self.small.width()) if self.small.pixelColor(x, y).alpha() > 20]
-                    if xs:
-                        a, b = xs[0], xs[-1] + 1
-                        if self.flip < 0:
-                            a, b = 2 * .56 * self.pet_w - b, 2 * .56 * self.pet_w - a
-                        rects.append((int((SIDE + a) * r), int((TOP + y) * r), int((b - a) * r), int(math.ceil(step * r))))
+                mask = self.small
+                for y in range(0, mask.height(), step):
+                    start = None
+                    for x in range(mask.width() + 1):
+                        if x < mask.width() and mask.pixelColor(x, y).alpha() > 20:
+                            if start is None:
+                                start = x
+                        elif start is not None:
+                            a, b = start, x
+                            if self.flip < 0:
+                                a, b = 2 * .56 * self.pet_w - b, 2 * .56 * self.pet_w - a
+                            rects.append((int((SIDE + a) * r), int((TOP + y) * r), int(math.ceil((b - a) * r)), int(math.ceil(step * r))))
+                            start = None
                 self.desk.x_shape(self, rects)
 
     # --- talking, hearts, menu
@@ -477,7 +488,14 @@ def selftest(app, shots):
     choices = pet.menu.actions()[1].menu().actions()
     choices[1].trigger(); snap("yellow")
     check("yellow #3704", pet.color == "yellow" and pet.pix["open"].toImage() != green and pet.solid(body))
-    choices[0].trigger()
+    for color in ("yellow", "green"):
+        if color == "green":
+            choices[0].trigger()
+        hand = QPointF(SIDE + .19 * pet.pet_w, TOP + .42 * pet.pet_h).toPoint()
+        check(color + " beside resting arm", not pet.solid(hand))
+        pet.face = "happy"
+        check(color + " raised hand", pet.solid(hand))
+        pet.face = "open"
     check("green #3710", pet.color == "green" and pet.pix["open"].toImage() == green)
     mouse(QEvent.MouseButtonPress, body); mouse(QEvent.MouseButtonRelease, body, Qt.NoButton); run(.3); snap("2_poke")
     check("click pokes him", pet.face == "happy" and len(pet.bits) == 6 and bool(pet.bubble)); run(3)

@@ -4,7 +4,7 @@
 
 Green-haired **#3710** starts on your desktop. Right-click the pet and choose **Radbro → Yellow #3704** to switch. You can switch back from the same menu.
 
-Click for hearts. Drag to pick him up, then release while moving to throw him. Right-click to change size, toggle wandering or always-on-top, take a nap, or quit.
+Click for a wave and hearts. Drag to pick him up, then release while moving to throw him. Right-click to change size, toggle wandering or always-on-top, take a nap, or quit.
 
 ## Run from source
 
@@ -17,6 +17,12 @@ python3 -m venv .venv
 ```
 
 On Wayland, run with XWayland available for window positioning. Automatic naps are disabled there, and some compositors ignore always-on-top.
+
+If Hyprland draws a rectangle around the pet, add this window rule to your Hyprland Lua configuration and run `hyprctl reload`.
+
+```lua
+hl.window_rule({ match = { class = "^Radbro$" }, border_size = 0, rounding = 0, no_blur = true, no_shadow = true, no_dim = true, no_anim = true, opacity = "1.0 override 1.0 override 1.0 override" })
+```
 
 On 64-bit Windows, open PowerShell in the repository directory.
 
