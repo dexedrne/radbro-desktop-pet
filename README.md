@@ -7,7 +7,7 @@
   <a href="#linux-and-macos">Linux &amp; macOS setup</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#prices-and-watchlists">Wallets &amp; prices</a> ·
-  <a href="RELEASE_NOTES.md">What's new in 2.7.0</a>
+  <a href="RELEASE_NOTES.md">What's new in 2.7.1</a>
 </p>
 
 <p align="center"><img src="docs/crew.gif" width="800" alt="Eight animated 3D Radbros waving, dancing and cheering"></p>

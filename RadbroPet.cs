@@ -24,7 +24,7 @@ partial class Pet : Window
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
-    public const string Version = "2.7.0";  // keep the same as VERSION in radbro_pet.py
+    public const string Version = "2.7.1";  // keep the same as VERSION in radbro_pet.py
     const string Latest = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest";
     const double Aspect = 1, Side = 50, Top_ = 74;
     [DllImport("model.dll", CallingConvention = CallingConvention.Cdecl)]

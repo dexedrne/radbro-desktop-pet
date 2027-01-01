@@ -15,7 +15,7 @@ from PySide6.QtGui import (QActionGroup, QColor, QCursor, QFont, QFontMetricsF, 
                            QImage, QMouseEvent, QPainter, QPainterPath, QPen)
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
-VERSION = "2.7.0"  # keep the same as Version in RadbroPet.cs
+VERSION = "2.7.1"  # keep the same as Version in RadbroPet.cs
 LATEST = "https://github.com/dexedrne/radbro-desktop-pet/releases/latest"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ASPECT, SIDE, TOP = 1, 50, 74

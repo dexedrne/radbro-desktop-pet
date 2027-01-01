@@ -1,5 +1,9 @@
 # Radbro Desktop Pet changes
 
+## 2.7.1 · Green’s sleeves
+
+Green #3710’s sleeves now follow his arms while the sides of his shirt stay against his torso during waves, dances, throws, and landings.
+
 ## 2.7.0 · Five new moves
 
 Right-click **Animations** for Hype Shuffle, Dab Freeze, Arm Roll, Moon Glide, and Victory Hop. Kick Rush has been removed. Music mode now cycles through ten routines before repeating.
